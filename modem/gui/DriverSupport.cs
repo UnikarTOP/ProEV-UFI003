@@ -15,8 +15,6 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
 static class DriverSupport {
-    [DllImport("newdev.dll",CharSet=CharSet.Unicode,SetLastError=true)]
-    static extern bool UpdateDriverForPlugAndPlayDevices(IntPtr parent,string hardware,string inf,uint flags,out bool reboot);
     const string EDL=@"USB\VID_05C6&PID_9008";
     static string[] Values(object o){return o as string[] ?? new string[0];}
     static string Kind(string id,string[] compatible) {
@@ -25,17 +23,6 @@ static class DriverSupport {
         if(compatible.Any(x=>String.Equals(x,@"USB\Class_FF&SubClass_42&Prot_01",StringComparison.OrdinalIgnoreCase)))return "ADB";
         if(compatible.Any(x=>Regex.IsMatch(x,@"^USB\\Class_(E0&SubClass_01&Prot_03|EF&SubClass_04&Prot_01)$",RegexOptions.IgnoreCase)))return "NET";
         return "";
-    }
-    static string Match(string kind,string hw){
-        using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("driverMap"))
-        using(var r=new StreamReader(s)){
-            string line;
-            while((line=r.ReadLine())!=null){
-                var a=line.Split('|');
-                if(a[0]==kind && a[1]==hw)return a[2];
-            }
-        }
-        return null;
     }
     class Device {
         public string id,kind; public int code;
@@ -97,26 +84,7 @@ static class DriverSupport {
     public static int Install(string kind,string hw){
         if(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))return 5;
         if(!ExactMissing(hw,kind))return 21;
-        string inf=Match(kind,hw);
-        if(inf==null)return WindowsUpdate(kind,hw);
-        string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Temp","ProEV-"+Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        try{
-            using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("drivers"))
-            using(var z=new ZipArchive(s,ZipArchiveMode.Read))z.ExtractToDirectory(folder);
-            if(!ExactMissing(hw,kind))return 21;
-            bool restart;
-            // INSTALLFLAG_NONINTERACTIVE, no force. Windows validates the original catalog.
-            if(UpdateDriverForPlugAndPlayDevices(IntPtr.Zero,hw,Path.Combine(folder,inf),4,out restart))
-                return restart?3010:0;
-            if(!ExactMissing(hw,kind))return 21;
-            return WindowsUpdate(kind,hw);
-        }finally{
-            if(Path.GetDirectoryName(folder)==Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Temp") &&
-               Regex.IsMatch(Path.GetFileName(folder),"^ProEV-[a-f0-9]{32}$")){
-                try{Directory.Delete(folder,true);}catch(IOException){}catch(UnauthorizedAccessException){}
-            }
-        }
+        return WindowsUpdate(kind,hw);
     }
     static dynamic Com(string cls){return Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update."+cls,true));}
     static int WindowsUpdate(string kind,string hw){
@@ -163,9 +131,7 @@ static class DriverSupport {
         catch{return "26";}
     }
     public static bool Test(){
-        return Match("EDL",EDL)=="qcser.inf" && Match("ADB",@"USB\VID_05C6&PID_9025&MI_01")=="android_winusb.inf"
-            && Match("NET",@"USB\VID_05C6&PID_3225&MI_00")=="RNDIS_60.inf"
-            && Match("ADB",EDL)==null && Kind(@"USB\VID_05C6&PID_9025&MI_01",new[]{@"USB\Class_FF&SubClass_42&Prot_01"})=="ADB"
+        return Kind(EDL,new string[0])=="EDL" && Kind(@"USB\VID_05C6&PID_9025&MI_01",new[]{@"USB\Class_FF&SubClass_42&Prot_01"})=="ADB"
             && Kind(@"USB\VID_05C6&PID_9025&MI_01",new string[0])=="";
     }
 }

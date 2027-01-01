@@ -131,6 +131,15 @@ def flash(cfg):
 if __name__=='__main__':
     try:
         action=sys.argv[1]
+        if action=='offline':
+            from downloads import FILES,validate
+            for row in FILES:validate(row[2])
+            require(len(FILES)==6 and not (P/'loader.bin').exists() and not (P/'adb.exe').exists(),'Ошибка комплекта')
+            subprocess.run([sys.executable,'-B','edl.py','--help'],capture_output=True,check=True,timeout=40)
+            sys.exit(0)
+        if action in ('test','diagnostics','flash'):
+            from downloads import prepare
+            prepare(status)
         if action=='test':test()
         elif action=='diagnostics':
             test(False)
