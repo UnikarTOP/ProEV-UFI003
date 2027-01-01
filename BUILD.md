@@ -7,7 +7,7 @@
 | Путь | Задача |
 |---|---|
 | [Wizard.cs](modem/gui/Wizard.cs) | WinForms, ввод параметров, сохранение состояния интерфейса и связь с процессом Python |
-| [DriverSupport.cs](modem/gui/DriverSupport.cs) | Поиск устройств PnP, подбор INF, установка и резервный поиск через Windows Update |
+| [DriverSupport.cs](modem/gui/DriverSupport.cs) | Поиск устройств PnP, поиск и установка через Windows Update |
 | [modem_usb.py](modem/gui/modem_usb.py), [factory.py](modem/gui/factory.py) | Доступный USB ADB, локальный интерфейс модема, переход в EDL |
 | [backend.py](modem/gui/backend.py) | Определение разметки, копия, сверка, последовательность записи и чтения |
 | [personalize.py](modem/gui/personalize.py), [squash.py](modem/gui/squash.py) | Персонализация фиксированного образа SquashFS и пересчёт метаданных |
@@ -25,16 +25,11 @@
    python -m pip install --only-binary=:all: --no-compile --target modem/dist/deps/site -r modem/gui/requirements.txt
    ```
 
-2. Из [msm8916-openwrt v25.12.6-r9](https://github.com/akbar-npj/msm8916-openwrt/releases/tag/v25.12.6-r9) поместите в `modem/dist/source` три файла профиля generic-ufi003-mb-v02 с исходными именами и окончаниями `-squashfs-boot.img`, `-squashfs-system.img`, `-firmware.zip`. GPT 4 ГБ из этого же выпуска сохраните в `modem/dist/deps/stock-r9-gpt.bin`. Сверьте [исходные хеши](modem/edl/sha256sums.upstream) и [локальную адаптацию](modem/edl/SHA256SUMS.local).
-3. Следующие пути заданы относительно `modem/dist/deps`.
-
+2. Из [msm8916-openwrt v25.12.6-r9](https://github.com/akbar-npj/msm8916-openwrt/releases/tag/v25.12.6-r9) возьмите GPT 4 ГБ для generic-ufi003-mb-v02 и сохраните в `modem/dist/deps/stock-r9-gpt.bin`. Сверьте SHA-256 с [манифестом](modem/edl/sha256sums.upstream).
+3. В modem/dist/deps подготовьте EDL.
    - [EDL Client B. Kerler](https://github.com/bkerler/edl/tree/2ce7cf2d8e7767e0d7f1bba9b25905a5095f85c4) распакуйте в `edlsrc/edl-2ce7cf2d8e7767e0d7f1bba9b25905a5095f85c4`. Поправки последовательного порта приведены в [build.py](modem/gui/build.py). [Лицензия EDL](EDL-LICENSE.txt).
-   - [Программатор MSM8916](https://github.com/bkerler/Loaders/blob/f0cbefa9d77fd8bfa26b7ec015e1f42e2a0d6f2b/qualcomm/factory/msm8916/007050e100000000_394a2e47cf830150_fhprg_peek.bin) сохраните как `loader.bin`.
-   - [Пакет перевода LuCI](https://downloads.openwrt.org/releases/25.12.6/packages/aarch64_generic/luci/luci-i18n-base-ru-26.363.61380~1d5ca2b.apk) сохраните как `ru.apk`.
-   - [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools) 37.0.3 для Windows — `platform-tools.zip`. Сборка привязана к конкретному хешу. Новый latest может отличаться.
-   - В [Microsoft Update Catalog](https://www.catalog.update.microsoft.com/ScopedViewInline.aspx?updateid=e4f17b1a-479b-4422-ba5f-7f46bfeac86a) найдите CAB для MIFI China. Сохраните как `drivers/e4f17b1a-479b-4422-ba5f-7f46bfeac86a/pkg.cab`. Распакуйте в ту же папку с сохранением путей. Перечень файлов и SHA-256 находятся в [drivers.json](modem/gui/drivers.json).
 
-Версии зафиксированы для данного выпуска. При недоступности старого пакета или расхождении хешей сборку следует остановить и отдельно проверить новую зависимость. Лицензии сторонних компонентов сохраняют свои условия. Перед дальнейшим распространением проверьте условия для загрузчиков, прошивки, Platform Tools и драйверов. Единая лицензия на все компоненты не заявляется.
+Для первого запуска проверки или прошивки нужен интернет. Мастер загружает около 42 МиБ из Google, OpenWrt и двух проектов GitHub. Драйверы подбирает Windows Update. **Разрешение правообладателей Firehose и MBN не подтверждено.** Используйте эти компоненты только при наличии соответствующих прав. До запуска ознакомьтесь с [условиями Android SDK](https://developer.android.com/studio/terms) и [списком источников](modem/gui/downloads.py).
 
 ## Компиляция и тесты
 
@@ -43,10 +38,12 @@
 ```powershell
 python modem/gui/build.py
 if ($LASTEXITCODE) { throw 'Build failed' }
-$p = Start-Process .\modem\dist\ProEV-UFI003-2.1.exe -ArgumentList '--self-test' -Wait -PassThru
+$p = Start-Process .\modem\dist\ProEV-UFI003-2.2.exe -ArgumentList '--self-test' -Wait -PassThru
 if ($p.ExitCode) { throw 'Self-test failed' }
 ```
 
-Сборщик сверяет входные файлы, создаёт таблицу поддержанных идентификаторов, запускает тесты в изолированной временной папке и выдаёт EXE с SHA-256 в modem/dist. Не запускайте tests.py из каталога с реальными копиями устройств. Время упаковки, ZIP и компилятор могут изменить хеш при повторной сборке.
+Сборщик сверяет входные файлы, проверяет загрузчик файлов на имитации, запускает тесты в изолированной временной папке и выдаёт EXE с SHA-256 в modem/dist. Не запускайте tests.py из каталога с реальными копиями устройств. Время упаковки, ZIP и компилятор могут изменить хеш при повторной сборке.
 
 Автономный самотест не устанавливает драйверы и не обращается к USB. Перед стабильным выпуском нужны стендовые проверки двух размеров eMMC, подключения к чистым Windows 10/11, отказа UAC, резервного копирования и восстановления, первого запуска, LTE и Ethernet на магнитоле.
+
+Параметр `--check-downloads` запускает загрузку и тест создания образа без USB. Успех обозначает код выхода 0. Для имитации записи в отдельном временном каталоге распакуйте portable22.zip, скопируйте туда tests.py, запустите встроенным Python сначала `backend.py diagnostics`, затем `tests.py`.
