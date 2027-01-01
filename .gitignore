@@ -1,0 +1,13 @@
+modem/dist/
+tools/python/
+__pycache__/
+*.pyc
+*.exe
+*.partial
+saved/
+stock*
+*.tar.gz
+*.log
+*.img
+*.zip
+.env

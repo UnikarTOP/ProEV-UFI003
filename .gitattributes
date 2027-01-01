@@ -1,0 +1,5 @@
+*.py text eol=lf
+*.sh text eol=lf
+*.cs text eol=lf
+modem/edl/* -text
+*.bin binary
