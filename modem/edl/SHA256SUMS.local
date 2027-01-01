@@ -1,0 +1,6 @@
+83c9920e1629309f7ae4af1420b91f3d53f6cf0ce9b549b5f2e0b2461a510f59  msm8916-openwrt-msm89xx-msm8916-generic-ufi003-mb-v02-squashfs-boot.img
+83e851ec060f6107c9e9620b74816650685a0bdb707a40e15fbfcfb94235ac33  msm8916-openwrt-msm89xx-msm8916-generic-ufi003-mb-v02-squashfs-system.img
+6a38cc6bcf284113f6864036a38b84d277581431dc59ca655b2e5710af7ef716  msm8916-openwrt-msm89xx-msm8916-generic-ufi003-mb-v02-firmware.zip
+0d7b5d2b282760ba380b3f56dc4d74551b76c2ba67fabe93fcc16cec7ff1d34a  msm8916-openwrt-msm89xx-msm8916-generic-ufi003-mb-v02-squashfs-gpt_both0.bin
+f7e0cb6fb3201123b7b277d929be795d4340e7910bf990822f5c97260316ae48  msm8916-openwrt-msm89xx-msm8916-generic-ufi003-mb-v02-flash-8gb-macos.sh
+f26a2147ae77623b5fe14cb85dff92ecb93f949eeebd8f3416767aaaa06e6473  preflight.py
