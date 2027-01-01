@@ -29,7 +29,7 @@
 3. В modem/dist/deps подготовьте EDL.
    - [EDL Client B. Kerler](https://github.com/bkerler/edl/tree/2ce7cf2d8e7767e0d7f1bba9b25905a5095f85c4) распакуйте в `edlsrc/edl-2ce7cf2d8e7767e0d7f1bba9b25905a5095f85c4`. Поправки последовательного порта приведены в [build.py](modem/gui/build.py). [Лицензия EDL](EDL-LICENSE.txt).
 
-Для первого запуска проверки или прошивки нужен интернет. Мастер загружает около 42 МиБ из Google, OpenWrt и двух проектов GitHub. Драйверы подбирает Windows Update. **Разрешение правообладателей Firehose и MBN не подтверждено.** Используйте эти компоненты только при наличии соответствующих прав. До запуска ознакомьтесь с [условиями Android SDK](https://developer.android.com/studio/terms) и [списком источников](modem/gui/downloads.py).
+Для первого запуска проверки или прошивки нужен интернет. Мастер загружает около 42 МиБ из Google, OpenWrt и двух проектов GitHub. Драйверы подбирает Windows Update. Если подходящего драйвера нет, мастер автоматически проверит совместимость с [резервным пакетом Microsoft](DRIVERS.md) и при совпадении загрузит ещё 12,1 МиБ. Используйте независимый от модема доступ в интернет. **Разрешение правообладателей Firehose и MBN не подтверждено.** Используйте эти компоненты только при наличии соответствующих прав. До запуска ознакомьтесь с [условиями Android SDK](https://developer.android.com/studio/terms) и [списком источников](modem/gui/downloads.py).
 
 ## Компиляция и тесты
 
@@ -38,7 +38,7 @@
 ```powershell
 python modem/gui/build.py
 if ($LASTEXITCODE) { throw 'Build failed' }
-$p = Start-Process .\modem\dist\ProEV-UFI003-2.2.exe -ArgumentList '--self-test' -Wait -PassThru
+$p = Start-Process .\modem\dist\ProEV-UFI003-2.3.exe -ArgumentList '--self-test' -Wait -PassThru
 if ($p.ExitCode) { throw 'Self-test failed' }
 ```
 
@@ -47,3 +47,7 @@ if ($p.ExitCode) { throw 'Self-test failed' }
 Автономный самотест не устанавливает драйверы и не обращается к USB. Перед стабильным выпуском нужны стендовые проверки двух размеров eMMC, подключения к чистым Windows 10/11, отказа UAC, резервного копирования и восстановления, первого запуска, LTE и Ethernet на магнитоле.
 
 Параметр `--check-downloads` запускает загрузку и тест создания образа без USB. Успех обозначает код выхода 0. Для имитации записи в отдельном временном каталоге распакуйте portable22.zip, скопируйте туда tests.py, запустите встроенным Python сначала `backend.py diagnostics`, затем `tests.py`.
+
+## Проверка резервного пакета 2.3
+
+Запустите `ProEV-UFI003-2.3.exe --check-catalog` через Start-Process с параметрами -Wait -PassThru. Проверка выполняет загрузку с Microsoft, распаковку и сверку файлов без установки, без UAC и без обращения к USB. Код 0 означает успех, 30 — ошибка сети, 31 — ошибка целостности, 32 — ошибка распаковки. Для обновления пакета перепроверьте [Catalog.cs](modem/gui/Catalog.cs), drivers.json, таблицу catalog-ids.txt и подписи CAT. Драйверы в EXE не включаются.
