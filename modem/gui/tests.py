@@ -167,7 +167,7 @@ for kind in ['EDL','ADB','NET']:
     setup.step(kind=='EDL')
     setup.step(kind=='EDL')
     assert rpc.call_count==3 and rpc.call_args_list[1].args[0]=='INSTALL|'+kind+'|fake'
-for code in ['1223','3010','22','23','25']:
+for code in ['1223','3010','22','23','24','25','27','30','31','32','33']:
     setup=factory.Setup(lambda *args:None,Stub(side_effect=['MISSING|EDL|fake',code]))
     try:setup.step(True)
     except RuntimeError:pass

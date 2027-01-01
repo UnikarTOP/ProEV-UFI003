@@ -84,7 +84,7 @@ static class DriverSupport {
     public static int Install(string kind,string hw){
         if(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))return 5;
         if(!ExactMissing(hw,kind))return 21;
-        return WindowsUpdate(kind,hw);
+        return Catalog.Select(WindowsUpdate(kind,hw),()=>Catalog.Run(kind,hw,()=>ExactMissing(hw,kind),false));
     }
     static dynamic Com(string cls){return Activator.CreateInstance(Type.GetTypeFromProgID("Microsoft.Update."+cls,true));}
     static int WindowsUpdate(string kind,string hw){
@@ -93,17 +93,17 @@ static class DriverSupport {
             session.ClientApplicationID="ProEV UFI003";
             dynamic search=session.CreateUpdateSearcher();
             dynamic hits=search.Search("IsInstalled=0 and Type='Driver' and IsHidden=0").Updates;
-            dynamic chosen=null;
+            dynamic chosen=null; bool needsConsent=false;
             for(int i=0;i<hits.Count;i++){
                 dynamic item=hits.Item(i);
                 if(!String.Equals((string)item.DriverHardwareID,hw,StringComparison.OrdinalIgnoreCase))continue;
                 string model=Convert.ToString(item.DriverModel);
                 string expected=kind=="EDL"?"QDLoader.*9008":kind=="ADB"?"ADB":"RNDIS|Remote NDIS";
                 if(!Regex.IsMatch(model,expected,RegexOptions.IgnoreCase))continue;
-                if(!item.EulaAccepted || item.InstallationBehavior.CanRequestUserInput)continue;
+                if(!item.EulaAccepted || item.InstallationBehavior.CanRequestUserInput){needsConsent=true;continue;}
                 if(chosen==null || item.DriverVerDate>chosen.DriverVerDate)chosen=item;
             }
-            if(chosen==null)return 22;
+            if(chosen==null)return needsConsent?27:22;
             dynamic selected=Com("UpdateColl");
             selected.Add(chosen);
             if(!chosen.IsDownloaded){
@@ -131,7 +131,7 @@ static class DriverSupport {
         catch{return "26";}
     }
     public static bool Test(){
-        return Kind(EDL,new string[0])=="EDL" && Kind(@"USB\VID_05C6&PID_9025&MI_01",new[]{@"USB\Class_FF&SubClass_42&Prot_01"})=="ADB"
+        return Catalog.Test() && Kind(EDL,new string[0])=="EDL" && Kind(@"USB\VID_05C6&PID_9025&MI_01",new[]{@"USB\Class_FF&SubClass_42&Prot_01"})=="ADB"
             && Kind(@"USB\VID_05C6&PID_9025&MI_01",new string[0])=="";
     }
 }

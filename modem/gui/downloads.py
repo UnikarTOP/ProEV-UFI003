@@ -60,7 +60,7 @@ def get(item, cache, report):
             start = time.monotonic()
             with tempfile.NamedTemporaryFile(dir=cache,delete=False) as out:
                 part = Path(out.name)
-                with build_opener(Redirect()).open(Request(url, headers={'User-Agent':'ProEV-UFI003/2.2'}), timeout=35) as response:
+                with build_opener(Redirect()).open(Request(url, headers={'User-Agent':'ProEV-UFI003/2.3'}), timeout=35) as response:
                     validate(response.geturl())
                     while True:
                         block = response.read(131072)

@@ -35,7 +35,7 @@ def files():
     for p in Path('gui').glob('*'):
         if p.suffix in ('.py','.sh','.txt','.cs') and p.name not in ('profile.sh','verify.sh','tests.py','test_downloads.py'): yield p,p.name
 def package():
-    bundle=Path('dist/portable22.zip')
+    bundle=Path('dist/portable23.zip')
     with zipfile.ZipFile(bundle,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
         for path,name in files():
             if name.endswith('/seriallib.py'):
@@ -57,6 +57,9 @@ def package():
         z.writestr('hook',hook.replace('#INSERT_ECM',body)+'\n')
     return bundle
 if __name__=='__main__':
+    entries=json.loads(Path('gui/drivers.json').read_text('utf8'))
+    assert len(entries)==9 and all(re.fullmatch('[a-f0-9]{64}',v) for v in entries.values())
+    Path('dist/driverHashes.txt').write_text('\n'.join(k+'|'+v for k,v in entries.items()),'ascii')
     bundle=package()
     with tempfile.TemporaryDirectory(dir='dist') as tmp:
         with zipfile.ZipFile(bundle) as z:z.extractall(tmp)
@@ -67,8 +70,8 @@ if __name__=='__main__':
             print(r.returncode,r.stdout[-180:],r.stderr[-1000:])
             r.check_returncode()
     if Path(str(root/'gui/Wizard.cs')).exists():
-        exe=Path('dist/ProEV-UFI003-2.2.exe')
-        sp.run([os.environ['WINDIR']+'/Microsoft.NET/Framework64/v4.0.30319/csc.exe','/nologo','/target:winexe','/optimize+','/platform:x64','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Management.dll','/r:Microsoft.CSharp.dll','/resource:'+str(bundle)+',bundle','/out:'+str(exe),str(root/'gui/Wizard.cs'),str(root/'gui/DriverSupport.cs')],check=True)
+        exe=Path('dist/ProEV-UFI003-2.3.exe')
+        sp.run([os.environ['WINDIR']+'/Microsoft.NET/Framework64/v4.0.30319/csc.exe','/nologo','/target:winexe','/optimize+','/platform:x64','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Management.dll','/r:Microsoft.CSharp.dll','/resource:gui/catalog-ids.txt,driverMap','/resource:dist/driverHashes.txt,driverHashes','/resource:'+str(bundle)+',bundle','/out:'+str(exe),str(root/'gui/Wizard.cs'),str(root/'gui/DriverSupport.cs'),str(root/'gui/Catalog.cs')],check=True)
         exe.with_suffix('.exe.sha256').write_text(sha(exe)+'  '+exe.name+'\n',encoding='ascii')
         print(exe.stat().st_size,sha(exe))
 

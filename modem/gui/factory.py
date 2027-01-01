@@ -86,11 +86,17 @@ class Setup:
             if edl and kind!='EDL':return
             if hw in self.repaired:return
             self.repaired.add(hw)
-            self.progress(3,'Установка драйвера '+kind+' • при запросе Windows подтвердите права администратора.')
+            self.progress(3,'Windows Update и каталог Microsoft • '+kind+' • при запросе Windows подтвердите права администратора.')
             code=self.rpc('INSTALL|'+kind+'|'+hw)
             if code not in ('0','21'):
                 message={'1223':'Windows не получила согласие на установку.','3010':'Windows требует перезагрузки. После неё запустите мастер снова.',
-                         '22':'Windows Update не предложил совместимого драйвера.','23':'Не удалось загрузить пакет Windows Update.',
+                         '22':'Нет подходящего драйвера в Windows Update и резервном пакете.','23':'Не удалось загрузить пакет Windows Update.',
+                         '24':'Windows отклонила установку драйвера.',
+                         '27':'Драйвер требует интерактивного согласия в Windows Update.',
+                         '30':'Не удалось скачать CAB Microsoft. Проверьте интернет и повторите.',
+                         '31':'Контрольная сумма или размер пакета Microsoft не совпали.',
+                         '32':'Ошибка распаковки CAB Microsoft.',
+                         '33':'Windows отклонила драйвер каталога. Проверьте журнал SetupAPI.',
                          '25':'Windows Update недоступен. Проверьте подключение и политику обновлений.'}.get(code,'Код Windows '+code+'.')
                 raise RuntimeError('Драйвер '+kind+' • '+message+' '+hw)
             self.notice='После установки не обнаружен интерфейс '+kind+'. Проверьте драйвер в диспетчере устройств.'

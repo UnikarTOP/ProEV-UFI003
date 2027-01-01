@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 [assembly:AssemblyTitle("ProEV • UFI003")]
-[assembly:AssemblyVersion("2.2.0.0")]
+[assembly:AssemblyVersion("2.3.0.0")]
 class Wizard:Form {
     static Color navy=Color.FromArgb(21,37,56), blue=Color.FromArgb(25,84,185), muted=Color.FromArgb(78,98,120), bg=Color.FromArgb(241,245,251);
     Panel flash,profile,sim;
@@ -61,7 +61,7 @@ class Wizard:Form {
         Txt(band,"ProEV    /    UFI003",26,6,400,44,20,Color.White,true);
         Txt(band,"UFI003_MB_V02     •     MSM8916     •     eMMC 4 / 8 ГБ",29,48,530,27,10,Color.LightSteelBlue);
         Txt(band,"OpenWrt  25.12.6-r9",581,15,215,30,12,Color.White,true);
-        Txt(band,"Тестовая версия  2.2",582,45,210,25,10,Color.LightSteelBlue);
+        Txt(band,"Тестовая версия  2.3",582,45,210,25,10,Color.LightSteelBlue);
         first=Btn(this,"1    Оператор",26,103,179,42,()=>Page(0));
         second=Btn(this,"2    Доступ",211,103,179,42,()=>Page(1));
         third=Btn(this,"3    Прошивка",396,103,179,42,()=>Page(2));
@@ -104,7 +104,7 @@ class Wizard:Form {
         Shown+=async(s,e)=>{Busy(true);try{dir=await Task.Run(()=>Extract());Busy(false);state.Text="Для загрузки нужен интернет. Права на Firehose и MBN не подтверждены. Используйте только при наличии права на эти файлы. Подробности — в инструкции.";}catch(Exception ex){state.Text=ex.Message;busy=false;}};
     }
     void HelpText(){
-        MessageBox.Show(this,"Загрузка с Google, GitHub и OpenWrt при проверке или прошивке. Права на Firehose и MBN не подтверждены. Убедитесь в праве использования и ознакомьтесь с условиями SDK на developer.android.com/studio/terms.\n\n1. Укажите настройки SIM своего тарифа. Установите разные пароли Wi-Fi и root. Данные оператора сохранятся в образе на модеме и после сброса. Не передавайте устройство с личным профилем.\n\n2. Подключите только UFI003_MB_V02 с заводской ОС. Мастер установит доступные драйверы. Для Windows Update может потребоваться интернет. При наличии штатной ссылки мастер попробует включить ADB через USB-сеть. Иначе нужен штатный доступ либо аппаратный EDL.\n\n3. После полной копии подтвердите замену ОС. При сбое записи оставьте модем в EDL и обратитесь к специалисту. Автоматического отката нет.\n\n4. После 18 проверок дождитесь обычной загрузки. Интернет и USB проверьте на магнитоле. Первая загрузка может занять несколько минут.\n\nEDL Client © B. Kerler, GPLv3. ADB • Android Platform Tools.","Инструкция ProEV");
+        MessageBox.Show(this,"Загрузка с Google, GitHub и OpenWrt при проверке или прошивке. Права на Firehose и MBN не подтверждены. Убедитесь в праве использования и ознакомьтесь с условиями SDK на developer.android.com/studio/terms.\n\n1. Укажите настройки SIM своего тарифа. Установите разные пароли Wi-Fi и root. Данные оператора сохранятся в образе на модеме и после сброса. Не передавайте устройство с личным профилем.\n\n2. Подключите только UFI003_MB_V02 с заводской ОС. Мастер установит доступные драйверы. Для Windows Update и резервной загрузки из каталога Microsoft нужен независимый интернет. При наличии штатной ссылки мастер попробует включить ADB через USB-сеть. Иначе нужен штатный доступ либо аппаратный EDL.\n\n3. После полной копии подтвердите замену ОС. При сбое записи оставьте модем в EDL и обратитесь к специалисту. Автоматического отката нет.\n\n4. После 18 проверок дождитесь обычной загрузки. Интернет и USB проверьте на магнитоле. Первая загрузка может занять несколько минут.\n\nEDL Client © B. Kerler, GPLv3. ADB • Android Platform Tools.","Инструкция ProEV");
     }
     void Page(int n){
         page=n;sim.Visible=n==0;profile.Visible=n==1;flash.Visible=n==2;
@@ -189,6 +189,9 @@ class Wizard:Form {
     [STAThread] static int Main(string[] args){
         if(args.Length==3 && args[0]=="--driver"){
             try{return DriverSupport.Install(args[1],args[2]);}catch{return 26;}
+        }
+        if(args.Length==1 && args[0]=="--check-catalog"){
+            try{return Catalog.Run("EDL",@"USB\VID_05C6&PID_9008",()=>false,true);}catch{return 26;}
         }
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         if(args.Length==1 && (args[0]=="--self-test" || args[0]=="--check-downloads")){
